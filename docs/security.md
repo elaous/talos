@@ -48,8 +48,8 @@ no write tools, so the risk is wrong answers, not changed files.
 
 ## Limits
 
-4 questions at once, 100 jobs kept, history and question sizes capped, agent context bounded. `llm.num_ctx`
-(default 16384) sets Ollama's context window, whose own default is small.
+4 questions at once, 100 jobs kept, history and question sizes capped, agent context bounded by `llm.num_ctx`
+(see [configuration.md](configuration.md#settings-with-safety-effects)).
 
 ## Shutdown
 

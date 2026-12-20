@@ -1,7 +1,11 @@
 # Configuration
 
-Copy `talos.example.json` to `talos.json` (git-ignored) and edit it. talos reads `talos.json` from the working
-directory by default; pass another path with `-c`:
+The config file is optional. Without it, talos uses its defaults: it listens on `127.0.0.1:8080`, keeps the
+index in `data/` and the PDFs in `pdfs/`, and uses Ollama at `http://localhost:11434` with `qwen2.5:7b-instruct`
+for every agent and `nomic-embed-text` for embeddings, with DuckDuckGo for web search.
+
+To change them, copy `talos.example.json` to `talos.json` (git-ignored) and edit it. talos reads `talos.json` from
+the working directory by default; pass another path with `-c`:
 
 ```bash
 ./bin/talos -c /path/to/talos.json serve
@@ -10,20 +14,21 @@ directory by default; pass another path with `-c`:
 Each agent can use its own model (`llm.models`); see [models.md](models.md).
 
 In the container, `docker/talos.json` is used (copied to `/etc/talos/talos.json`), and the environment variables
-below override the file.
+below apply on top of it.
 
 ## Environment variables
 
-These override the config file. Bad values are rejected at start-up.
+These override the config file, except `TALOS_ALLOWED_HOSTS`, which adds to it. Empty variables are ignored. Bad
+values are rejected at start-up.
 
-| Variable | Overrides |
+| Variable | Effect |
 | --- | --- |
-| `TALOS_LISTEN` | `listen` |
-| `TALOS_ALLOWED_HOSTS` | `allowed_hosts` (bare host names, no port) |
-| `TALOS_LLM_BASE_URL` | `llm.base_url` |
-| `TALOS_LLM_MODEL` | `llm.model` |
-| `TALOS_EMBED_BASE_URL` | `embed.base_url` |
-| `TALOS_EMBED_MODEL` | `embed.model` |
+| `TALOS_LISTEN` | overrides `listen` |
+| `TALOS_ALLOWED_HOSTS` | adds to `allowed_hosts` (comma-separated bare host names, no port) |
+| `TALOS_LLM_BASE_URL` | overrides `llm.base_url` |
+| `TALOS_LLM_MODEL` | overrides `llm.model` |
+| `TALOS_EMBED_BASE_URL` | overrides `embed.base_url` |
+| `TALOS_EMBED_MODEL` | overrides `embed.model` |
 
 In a container, `TALOS_LISTEN` MUST stay `:8080`: a loopback address inside the container makes the published port
 unreachable.

@@ -45,8 +45,9 @@ host folders, models, proxies and pinned versions are in [docs/docker.md](docs/d
 
 ## Configuration
 
-Copy `talos.example.json` to `talos.json` (git-ignored) and edit it; pass another path with `-c`. Per-agent models
-and the `TALOS_*` environment variables are in [docs/configuration.md](docs/configuration.md).
+talos runs without a config file, using the defaults in the quick start. To change models, folders or the listen
+address, see [docs/configuration.md](docs/configuration.md): the config file, per-agent models and the `TALOS_*`
+environment variables.
 
 ## Tests
 
@@ -62,8 +63,12 @@ The LLM is scripted in tests, so no model is needed.
 
 **talos has no login.** It listens on `127.0.0.1` by default, and the Docker setup publishes its port on
 `127.0.0.1` only. It MUST stay on loopback unless an authenticating reverse proxy sits in front of it; otherwise
-anyone who can reach the machine can read your library, upload files and make it fetch URLs. Read
+anyone who can reach the machine can read your library, upload files and make it fetch URLs.
+`docker run -p 8080:8080`, or a compose port without `127.0.0.1:`, exposes it to the network. Read
 [docs/security.md](docs/security.md) before changing the listen address or the published port.
+
+Web search sends queries off the machine; set `"web": {"disabled": true}` to keep everything local (see
+[Search queries leave the machine](docs/security.md#search-queries-leave-the-machine)).
 
 ## Documentation
 

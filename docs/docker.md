@@ -47,9 +47,9 @@ Any OpenAI-compatible server works too: mount your own config over `/etc/talos/t
 
 ## Settings without editing JSON
 
-The `TALOS_*` environment variables override the config file; bad values are rejected at start-up. The full list
-is in [configuration.md](configuration.md#environment-variables). In a container, leave `TALOS_LISTEN` as `:8080`:
-a loopback address inside the container makes the published port unreachable.
+Set the `TALOS_*` environment variables listed in
+[configuration.md](configuration.md#environment-variables), which also gives the rule for `TALOS_LISTEN` in a
+container.
 
 ## Who can reach it
 
@@ -89,5 +89,5 @@ The running container does not use this CA. For web access through a proxy at ru
 ## Pinned versions
 
 The Go build image is the `golang:1.26` series (`GO_VERSION` build argument); the Ollama image in the compose file
-is pinned to a release (`ollama/ollama:0.40.22`). Update them deliberately. Dependabot proposes Docker and Compose
+is pinned to a release in `docker-compose.yml`. Update them deliberately. Dependabot proposes Docker and Compose
 image updates weekly (see [ci.md](ci.md)).
