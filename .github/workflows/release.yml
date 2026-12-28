@@ -71,6 +71,19 @@ jobs:
           mkdir -p build/ui
           GOOS=js GOARCH=wasm go build -trimpath -o build/ui/main.wasm ./ui
           cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" ui/index.html build/ui/
+      - name: Collect third-party licences
+        run: |
+          mkdir -p build/licenses
+          {
+            GOOS=linux go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/talos
+            GOOS=darwin go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/talos
+            GOOS=windows go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/talos
+            GOOS=js GOARCH=wasm go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./ui
+          } | sort -u | while read -r path dir; do
+            mkdir -p "build/licenses/$path"
+            find "$dir" -maxdepth 1 \( -iname 'LICENSE*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) -exec cp {} "build/licenses/$path/" \;
+          done
+          cp "$(go env GOROOT)/LICENSE" build/licenses/go-LICENSE
       - name: Build archives
         run: |
           mkdir release-assets
@@ -81,7 +94,8 @@ jobs:
             mkdir -p "build/$name/ui/dist"
             CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "build/$name/talos$ext" ./cmd/talos
             cp build/ui/* "build/$name/ui/dist/"
-            cp LICENSE README.md talos.example.json "build/$name/"
+            cp LICENSE README.md talos.example.json docs/licence.md "build/$name/"
+            cp -r build/licenses "build/$name/"
             tar -czf "release-assets/$name.tar.gz" -C build "$name"
           done
       - name: Write checksums
@@ -110,10 +124,13 @@ jobs:
           path: release-assets
       - name: Check existing tag
         run: |
-          existing=$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/$VERSION" --jq .sha 2>/dev/null) || existing=
-          if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
-            echo "$VERSION exists at $existing, not $GITHUB_SHA" >&2
-            exit 1
+          found=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/$VERSION" --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .ref")
+          if [ -n "$found" ]; then
+            existing=$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/$VERSION" --jq .sha)
+            if [ "$existing" != "$GITHUB_SHA" ]; then
+              echo "$VERSION exists at $existing, not $GITHUB_SHA" >&2
+              exit 1
+            fi
           fi
       - name: Publish release
         run: |
@@ -125,7 +142,9 @@ jobs:
               --title "$VERSION" --generate-notes
           else
             if [ "${#assets[@]}" -gt 0 ]; then
-              gh release upload "$VERSION" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+              clobber=()
+              if [ "$draft" = true ]; then clobber=(--clobber); fi
+              gh release upload "$VERSION" "${assets[@]}" --repo "$GITHUB_REPOSITORY" "${clobber[@]}"
             fi
             if [ "$draft" = true ]; then
               gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft=false

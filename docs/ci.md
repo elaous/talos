@@ -9,11 +9,13 @@ Workflows in `.github/workflows/`:
     `scripts/targeted-tests.sh`, `.github/dependabot.yml` or a workflow file changes;
   - checks that generated code is current: runs `make generate` and fails on any diff.
 - `nightly.yml`: runs the full `make test` every night and on demand.
+- `release.yml`: publishes a GitHub release on a `v*` tag or a manual run (`dry_run` on by default), after the
+  `nightly.yml` checks.
 - `security.yml`: CodeQL (Go), `govulncheck` and `gosec` (report-only, uploaded as code scanning alerts) on pull
   requests, pushes to `main` and weekly.
 
 `.github/dependabot.yml` proposes weekly updates for Go modules, Docker, Docker Compose and GitHub Actions.
 
-Third-party actions are referenced by major version tag, not by commit SHA.
+`release.yml` pins its actions to commit SHAs. The other workflows reference them by major version tag.
 
 To run locally what CI runs, see the commands under [Tests](../README.md#tests).
